@@ -1,0 +1,39 @@
+name: Hotfix - Fast Track to Production
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+
+jobs:
+  # This catches direct hotfix merges into main that haven't been tagged yet.
+  # It runs tests and then auto-creates a patch tag, which in turn triggers
+  # deploy-prod.yml via the tag push.
+  test-and-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full test suite
+        run: npm run test
+
+      - name: Bump patch version and tag
+        id: tag
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          npm version patch -m "hotfix: release %s"
+          git push origin main --follow-tags
